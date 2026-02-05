@@ -21,12 +21,17 @@ object RickAndMortyRepository {
             .build()
     }
 
+    // Aqui hay que cambiar el RickandMortyApiService por el correspondiente del ejercicio
     private val retrofitService: RickAndMortyApiService by lazy {
         retrofit.create(RickAndMortyApiService::class.java)
     }
 
+
+
     suspend fun getCharacters() = retrofitService.getCharacters()
     // En RickAndMortyRepository.kt
     suspend fun getCharactersByPage(page: Int) = retrofitService.getCharactersByPage(page)
+
+    suspend fun getCharacterById(id: Int) = retrofitService.getCharacterById(id)
 
 }

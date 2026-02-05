@@ -41,8 +41,21 @@ fun CharactersScreen(modifier: Modifier = Modifier) {
     // Obtenemos el ViewModel y el estado
     val viewModel: CharacterScreenViewModel = viewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
     val totalPages = uiState.pageUI.pages // El número que viene de la API
-    var paginaActual by remember { mutableStateOf("") }
+    // var paginaActual by remember { mutableStateOf("") }
+
+    val opcionesLocalizacion = when (val status = uiState.currentState){
+        is RequestStatus.Success -> {
+            status.characters
+                .map { it.location.name }
+                .distinct()
+                .sorted()
+        } else -> emptyList()
+    }
+
+
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -56,15 +69,23 @@ fun CharactersScreen(modifier: Modifier = Modifier) {
             modifier = Modifier.padding(bottom = 16.dp)
         )
 
-
         DynamicSelectTextField(
-            selectedValue = paginaActual.toString(),
-            options = (1..totalPages).map { it.toString() }, // Crea lista del 1 al 42
+            selectedValue = uiState.currentLocation,
+            options = opcionesLocalizacion, // Crea lista del 1 al 42
             label = "Selecciona Página",
-            onValueChangedEvent = { nuevaPagina ->
-                viewModel.fetchCharacters(nuevaPagina.toInt())
+            onValueChangedEvent = { nuevaLocalizacion ->
+                viewModel.selectLocation(nuevaLocalizacion)
             }
         )
+
+//        DynamicSelectTextField(
+//            selectedValue = uiState.currentPage.toString(),
+//            options = (1..totalPages).map { it.toString() }, // Crea lista del 1 al 42
+//            label = "Selecciona Página",
+//            onValueChangedEvent = { nuevaPagina ->
+//                viewModel.fetchCharacters(nuevaPagina.toInt())
+//            }
+//        )
         Spacer(modifier = Modifier.height(16.dp))
         // Manejo de estados para mostrar la lista o el indicador de carga
         when (val status = uiState.currentState) {
@@ -79,6 +100,12 @@ fun CharactersScreen(modifier: Modifier = Modifier) {
                 }
             }
             is RequestStatus.Success -> {
+
+                // Filtra por localización seleccionada a los personajes
+                val filteredCharacters = status.characters.filter { character ->
+                    uiState.currentLocation == "Todas" || character.location.name == uiState.currentLocation
+                }
+
                 // Lista en cuadrícula de 2 columnas
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
@@ -86,12 +113,14 @@ fun CharactersScreen(modifier: Modifier = Modifier) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    items(status.characters) { character ->
-                        CharacterItem(
-                            character = character,
-                            page = uiState.pageUI // <-- Así se añade el segundo parámetro
-                        )
-                    }
+
+                    items(filteredCharacters) { character ->
+                            CharacterItem(
+                                character = character,
+                                page = uiState.currentPage
+                            )
+                        }
+
                 }
             }
             else -> {}
@@ -100,7 +129,7 @@ fun CharactersScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun CharacterItem(character: RickAndMortyCharacterDto, page : PageInfo) {
+fun CharacterItem(character: RickAndMortyCharacterDto, page : Int) {
     Card(
         elevation = CardDefaults.cardElevation(4.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5F5))
@@ -134,7 +163,7 @@ fun CharacterItem(character: RickAndMortyCharacterDto, page : PageInfo) {
                 color = Color.Gray
             )
             Text(
-                text = page.pages.toString(),
+                text = character.location.name,
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.Gray
             )
@@ -143,7 +172,7 @@ fun CharacterItem(character: RickAndMortyCharacterDto, page : PageInfo) {
             val statusColor = when(character.status.lowercase()) {
                 "alive" -> Color(0xFF4CAF50) // Verde
                 "dead" -> Color(0xFFF44336)  // Rojo
-                else -> Color.Gray
+                else -> Color(0xFFFF9800)
             }
 
             Text(
@@ -165,6 +194,7 @@ fun DynamicSelectTextField(
 ) {
     var expanded by remember { mutableStateOf(false) }
 
+
     ExposedDropdownMenuBox(
         expanded = expanded,
         onExpandedChange = { expanded = !expanded },
@@ -173,7 +203,7 @@ fun DynamicSelectTextField(
         OutlinedTextField(
             readOnly = true,
             value = selectedValue,
-            onValueChange = {},
+            onValueChange = { },
             label = { Text(label) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),

@@ -24,5 +24,11 @@ data class RickAndMortyCharacterDto(
     @SerialName(value="id") val id: Int,
     @SerialName(value="name") val name: String,
     @SerialName(value="status") val status: String,
-    @SerialName(value="species") val species: String
+    @SerialName(value="species") val species: String,
+    @SerialName(value="location") val location : LocationDto
+)
+
+@Serializable
+data class LocationDto(
+    @SerialName(value = "name") val name : String
 )
